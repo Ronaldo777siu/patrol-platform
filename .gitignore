@@ -7,3 +7,4 @@ data/*.db
 data/*.db-*
 .DS_Store
 .env
+push_to_github.sh
