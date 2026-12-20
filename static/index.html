@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>竞品巡检订阅平台 · OPC</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#131a30; --panel2:#1a2340; --line:#26325a;
+    --txt:#e8edff; --sub:#9aa8d4; --accent:#5b8cff; --accent2:#00d4a0;
+    --warn:#ffb020; --danger:#ff5470; --shadow:0 8px 32px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1b2a5a 0%,transparent 60%),var(--bg);color:var(--txt);min-height:100vh;padding:24px}
+  .wrap{max-width:1180px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:12px}
+  .brand{display:flex;align-items:center;gap:14px}
+  .logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-size:22px;box-shadow:var(--shadow)}
+  h1{font-size:20px;letter-spacing:.5px}
+  .sub{font-size:12px;color:var(--sub);margin-top:3px}
+  .badge{font-size:12px;color:var(--accent2);border:1px solid #1d5a4a;background:#0e2b25;padding:6px 12px;border-radius:20px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+  .card .k{font-size:12px;color:var(--sub)}
+  .card .v{font-size:30px;font-weight:700;margin-top:8px;background:linear-gradient(90deg,#fff,#8fb4ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .card .v.green{background:linear-gradient(90deg,#fff,#00d4a0);-webkit-background-clip:text;background-clip:text}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+  .panel h2{font-size:14px;color:var(--sub);font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .panel h2::before{content:"";width:4px;height:14px;background:var(--accent);border-radius:2px}
+  label{display:block;font-size:12px;color:var(--sub);margin:10px 0 5px}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 11px;font-size:13px;outline:none}
+  input:focus,select:focus{border-color:var(--accent)}
+  button{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 14px;font-size:13px;cursor:pointer;transition:.15s}
+  button:hover{filter:brightness(1.12)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--sub)}
+  button.green{background:var(--accent2)}
+  button.sm{padding:6px 10px;font-size:12px}
+  .btnrow{display:flex;gap:8px;margin-top:14px}
+  .cust{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:.15s}
+  .cust:hover{border-color:var(--accent);background:var(--panel2)}
+  .cust.on{border-color:var(--accent2);background:#12283a}
+  .cust .n{font-size:13px;font-weight:600}
+  .cust .m{font-size:11px;color:var(--sub);margin-top:3px}
+  .empty{color:var(--sub);font-size:13px;text-align:center;padding:24px 8px;line-height:1.8}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+  th{color:var(--sub);font-weight:500}
+  .tag{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--panel2);color:var(--sub)}
+  .tag.high{background:#3a1622;color:var(--danger)}
+  .tag.medium{background:#3a2e12;color:var(--warn)}
+  .tag.low{background:#12332b;color:var(--accent2)}
+  .tabs{display:flex;gap:6px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  .tab{padding:8px 14px;cursor:pointer;font-size:13px;color:var(--sub);border-bottom:2px solid transparent}
+  .tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+  .hide{display:none}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--panel2);border:1px solid var(--accent2);padding:12px 18px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
+  .toast.show{opacity:1;transform:none}
+  .alert-item{padding:10px 12px;border-left:3px solid var(--warn);background:var(--panel2);border-radius:6px;margin-bottom:8px;font-size:12px;line-height:1.6}
+  .alert-item.high{border-left-color:var(--danger)}
+  @media(max-width:860px){.cards{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">◎</div>
+      <div><h1>竞品巡检订阅平台</h1><div class="sub">OPC 一人公司 · 服务线 MVP · 数据本地持久化</div></div>
+    </div>
+    <div class="badge">● 系统运行中</div>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="k">订阅客户</div><div class="v" id="k-cust">0</div></div>
+    <div class="card"><div class="k">监控 SKU</div><div class="v" id="k-prod">0</div></div>
+    <div class="card"><div class="k">待处理告警</div><div class="v" id="k-alert">0</div></div>
+    <div class="card"><div class="k">订阅收入</div><div class="v green" id="k-rev">¥0</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <h2>客户管理</h2>
+      <label>客户名称</label><input id="f-name" placeholder="如：老王的女装店">
+      <label>平台</label>
+      <select id="f-plat"><option value="xianyu">闲鱼</option><option value="taobao">淘宝</option><option value="douyin">抖音小店</option><option value="pdd">拼多多</option></select>
+      <label>联系方式</label><input id="f-contact" placeholder="微信 / 手机（选填）">
+      <div class="btnrow"><button id="btn-add" style="flex:1">+ 新建客户</button></div>
+      <div style="margin-top:18px"><h2>客户列表</h2><div id="cust-list"></div></div>
+    </div>
+
+    <div class="panel" id="detail">
+      <div class="empty">← 先在左侧新建或选择一个客户<br>即可管理竞品 SKU、录入快照、生成巡检报告</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API='';
+const $=id=>document.getElementById(id);
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+async function api(path,opt){const r=await fetch(API+path,opt);if(!r.ok)throw new Error((await r.json()).detail||'请求失败');return r.json()}
+const post=(p,b)=>api(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+
+let current=null;
+
+async function loadDashboard(){
+  const d=await api('/api/dashboard');
+  $('k-cust').textContent=d.customers;$('k-prod').textContent=d.products;
+  $('k-alert').textContent=d.open_alerts;$('k-rev').textContent='¥'+Number(d.revenue).toLocaleString();
+}
+async function loadCustomers(){
+  const list=await api('/api/customers');
+  const box=$('cust-list');
+  if(!list.length){box.innerHTML='<div class="empty">暂无客户</div>';return}
+  box.innerHTML=list.map(c=>`<div class="cust ${current===c.id?'on':''}" onclick="selectCustomer(${c.id})">
+    <div><div class="n">${esc(c.name)}</div><div class="m">${c.platform} · ${c.plan} · ${c.status}</div></div>
+    <span class="tag">#${c.id}</span></div>`).join('');
+}
+function esc(s){return String(s||'').replace(/[<>]/g,'')}
+
+$('btn-add').onclick=async()=>{
+  const name=$('f-name').value.trim();if(!name)return toast('请输入客户名称');
+  await post('/api/customers',{name,platform:$('f-plat').value,contact:$('f-contact').value.trim()});
+  $('f-name').value='';$('f-contact').value='';toast('客户已创建');loadCustomers();loadDashboard();
+};
+async function selectCustomer(id){current=id;loadCustomers();await renderDetail()}
+
+async function renderDetail(){
+  if(!current)return;
+  const cust=(await api('/api/customers')).find(c=>c.id===current);
+  const prods=await api(`/api/customers/${current}/products`);
+  $('detail').innerHTML=`
+    <h2>${esc(cust.name)} · 工作台</h2>
+    <div class="tabs">
+      <div class="tab on" data-t="sku" onclick="tab('sku')">竞品 SKU</div>
+      <div class="tab" data-t="snap" onclick="tab('snap')">录入快照</div>
+      <div class="tab" data-t="report" onclick="tab('report')">巡检报告</div>
+      <div class="tab" data-t="sub" onclick="tab('sub')">订阅管理</div>
+    </div>
+    <div id="t-sku">
+      <div class="row"><input id="p-sku" placeholder="SKU 编号，如 SKU-001"><input id="p-title" placeholder="商品标题（选填）"></div>
+      <div class="row" style="margin-top:8px"><input id="p-url" placeholder="竞品链接（选填）"><input id="p-target" type="number" placeholder="自家售价 ¥（选填）"></div>
+      <div class="btnrow"><button id="btn-sku">+ 添加监控 SKU</button></div>
+      <div style="margin-top:14px" id="sku-list"></div>
+    </div>
+    <div id="t-snap" class="hide">
+      <div class="row"><select id="s-prod"></select><input id="s-price" type="number" placeholder="当前价格 ¥"></div>
+      <div class="row" style="margin-top:8px"><input id="s-stock" type="number" placeholder="库存件数"><div></div></div>
+      <div class="btnrow"><button id="btn-snap" class="green">录入一次快照</button></div>
+      <p style="font-size:12px;color:var(--sub);margin-top:12px;line-height:1.7">每个 SKU 至少录入 2 次快照，系统即可自动对比价格 / 库存变化并生成告警。</p>
+    </div>
+    <div id="t-report" class="hide">
+      <div class="btnrow"><button id="btn-inspect">▶ 立即巡检并生成报告</button></div>
+      <div id="report-box" style="margin-top:14px"><p style="font-size:12px;color:var(--sub)">点击上方按钮运行巡检。</p></div>
+    </div>
+    <div id="t-sub" class="hide">
+      <div class="row"><select id="u-plan"><option value="trial">体验版 ¥49</option><option value="basic">标准版 ¥199/月</option><option value="pro">深度版 ¥299/月</option></select><input id="u-amount" type="number" placeholder="实收金额 ¥" value="199"></div>
+      <div class="btnrow"><button id="btn-sub">登记订阅收款</button></div>
+      <div id="sub-list" style="margin-top:14px"></div>
+    </div>`;
+  renderSkuList(prods);
+  $('s-prod').innerHTML=prods.map(p=>`<option value="${p.id}">${esc(p.sku)}</option>`).join('')||'<option value="">暂无 SKU</option>';
+  $('btn-sku').onclick=async()=>{
+    const sku=$('p-sku').value.trim();if(!sku)return toast('请输入 SKU');
+    await post(`/api/customers/${current}/products`,{sku,title:$('p-title').value.trim(),url:$('p-url').value.trim(),target_price:Number($('p-target').value)||null});
+    toast('SKU 已添加');renderDetail();loadDashboard();
+  };
+  $('btn-snap').onclick=async()=>{
+    const pid=$('s-prod').value;if(!pid)return toast('请先添加 SKU');
+    const price=Number($('s-price').value);if(!price)return toast('请输入价格');
+    await post(`/api/products/${pid}/snapshots`,{price,stock:Number($('s-stock').value)||0});
+    $('s-price').value='';$('s-stock').value='';toast('快照已录入');
+  };
+  $('btn-inspect').onclick=async()=>{
+    const rep=await post(`/api/inspect/${current}`);
+    $('report-box').innerHTML=`<div class="card" style="margin-bottom:12px">
+      <div class="k">巡检报告 · ${esc(rep.customer)}</div>
+      <div style="display:flex;gap:18px;margin-top:10px;flex-wrap:wrap">
+        <span>监控 SKU：<b>${rep.monitored_skus}</b></span><span>新增告警：<b style="color:var(--warn)">${rep.new_alerts}</b></span>
+        <span>待处理：<b>${rep.open_alerts}</b></span><span>高风险：<b style="color:var(--danger)">${rep.high}</b></span></div></div>
+      ${rep.top_issues.length?rep.top_issues.map(a=>`<div class="alert-item ${a.severity}"><span class="tag ${a.severity}">${a.severity==='high'?'高':a.severity==='medium'?'中':'低'}</span> ${esc(a.message)}
+        <button class="sm ghost" style="float:right" onclick="resolve(${a.id})">标记处理</button></div>`).join(''):'<p style="font-size:12px;color:var(--sub)">暂无待处理告警，一切正常 ✓</p>'}`;
+    loadDashboard();
+  };
+  $('btn-sub').onclick=async()=>{
+    await post(`/api/customers/${current}/subscribe`,{plan:$('u-plan').value,amount:Number($('u-amount').value)});
+    toast('订阅已登记');renderDetail();loadDashboard();
+  };
+  const subs=await api(`/api/customers/${current}/subscriptions`);
+  $('sub-list').innerHTML=subs.length?`<table><tr><th>套餐</th><th>金额</th><th>收款时间</th><th>到期</th></tr>${subs.map(s=>`<tr><td>${s.plan}</td><td>¥${s.amount}</td><td>${s.paid_at}</td><td>${s.expire_at}</td></tr>`).join('')}</table>`:'<p style="font-size:12px;color:var(--sub)">暂无订阅记录</p>';
+}
+function renderSkuList(prods){
+  $('sku-list').innerHTML=prods.length?`<table><tr><th>SKU</th><th>标题</th><th>自家价</th><th>链接</th></tr>${prods.map(p=>`<tr><td>${esc(p.sku)}</td><td>${esc(p.title)}</td><td>${p.target_price?'¥'+p.target_price:'—'}</td><td>${p.url?'<a href="'+esc(p.url)+'" target="_blank" style="color:var(--accent)">打开</a>':'—'}</td></tr>`).join('')}</table>`:'<p style="font-size:12px;color:var(--sub)">暂无 SKU，先添加一个。</p>';
+}
+async function resolve(id){await post(`/api/alerts/${id}/resolve`);toast('已标记处理');await renderDetail();loadDashboard()}
+function tab(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  ['sku','snap','report','sub'].forEach(x=>$('t-'+x).classList.toggle('hide',x!==t));
+}
+loadDashboard();loadCustomers();
+</script>
+</body>
+</html>
