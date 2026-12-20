@@ -76,16 +76,23 @@ curl -X POST http://127.0.0.1:8000/api/inspect/1
 
 阈值在 `app/patrol.py` 顶部常量中调整。
 
-## 免费部署到 GitHub / 公网
+## 免费部署到公网（Render，点选式）
 
-代码推送到 GitHub 后可一键免费部署：
+仓库里已内置 `render.yaml` 蓝图，按下面 5 步点完即可拿到一个 `onrender.com` 的公网网址：
 
-- **Render**（推荐）：新建 Web Service → 连接仓库 → Build `pip install -r requirements.txt` → Start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`。免费额度够 MVP 用。
-- **Railway**：连接仓库自动识别 Python，设置 start command 同上。
-- **Cloudflare Workers / Fly.io**：亦可，Free tier 有额度限制。
+1. 打开 https://dashboard.render.com → 注册/登录（可用 GitHub 账号直接登录）。
+2. 点 **New → Blueprint** → 连接 GitHub 仓库 `Ronaldo777siu/patrol-platform`。
+3. Render 会自动识别根目录的 `render.yaml`，确认服务名 `patrol-platform`、计划 **Free**，点 **Apply**。
+4. 等 2-5 分钟构建完成，状态变 **Live**，复制顶部 `https://patrol-platform-xxxx.onrender.com` 地址。
+5. 打开 `你的地址/api/health` 看到 `{"status":"ok"}` 即部署成功；直接打开根路径就是仪表盘。
 
-> 注意：SQLite 是本地文件，部署到平台后重启会丢失数据（除非挂持久卷）。
-> MVP 阶段够用；要长期存数据再迁移到免费 Postgres（Render / Neon 都有免费层）。
+> 备选：若不想用蓝图，也可 **New → Web Service** 手动建：Runtime=Python，Build=`pip install -r requirements.txt`，Start=`uvicorn app.main:app --host 0.0.0.0 --port $PORT`，Plan=Free。
+
+**免费层真实限制（2026-12 核实，务必知悉）**：
+- 每月 750 实例小时，够一个服务全天开；但**闲置 15 分钟自动休眠**，首个访客唤醒约 30-60 秒，属正常现象。
+- **SQLite 是本地文件，免费层无持久磁盘**：服务重启 / 重新部署后 `data/patrol.db` 会丢失，客户与快照数据归零。
+- 因此部署版**只适合做演示 / 给客户看界面 / 跑通验证**；正式存客户数据请接免费 Postgres（Render 自带免费 Postgres 30 天后过期，或 Neon 免费层长期可用），把 `database.py` 的连接改为环境变量里的数据库 URL。
+- Railway / Fly.io 对新账号已无实用免费层，不建议作为零成本方案。
 
 ## 合规边界
 

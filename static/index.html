@@ -147,6 +147,11 @@ async function renderDetail(){
       <div style="margin-top:14px" id="sku-list"></div>
     </div>
     <div id="t-snap" class="hide">
+      <label>① 粘贴商品页文字（手动复制，系统不自动抓取）</label>
+      <textarea id="s-text" rows="4" placeholder="把竞品商品页的价格、库存文字复制粘贴到这里，例如：连衣裙 ¥85 库存 5 件 已售 12 件" style="width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:9px 11px;font-size:13px;outline:none;resize:vertical"></textarea>
+      <div class="btnrow"><button id="btn-parse" class="ghost">🔍 解析并填入下方</button></div>
+      <div id="parse-result" style="font-size:12px;color:var(--sub);margin-top:10px;line-height:1.7"></div>
+      <label style="margin-top:14px">② 核对后录入快照（可手动修改）</label>
       <div class="row"><select id="s-prod"></select><input id="s-price" type="number" placeholder="当前价格 ¥"></div>
       <div class="row" style="margin-top:8px"><input id="s-stock" type="number" placeholder="库存件数"><div></div></div>
       <div class="btnrow"><button id="btn-snap" class="green">录入一次快照</button></div>
@@ -167,6 +172,17 @@ async function renderDetail(){
     const sku=$('p-sku').value.trim();if(!sku)return toast('请输入 SKU');
     await post(`/api/customers/${current}/products`,{sku,title:$('p-title').value.trim(),url:$('p-url').value.trim(),target_price:Number($('p-target').value)||null});
     toast('SKU 已添加');renderDetail();loadDashboard();
+  };
+  $('btn-parse').onclick=async()=>{
+    const text=$('s-text').value.trim();if(!text)return toast('请先粘贴商品页文字');
+    const r=await post('/api/parse',{text});
+    if(r.price!==null)$('s-price').value=r.price;
+    if(r.stock!==null)$('s-stock').value=r.stock;
+    const conf=x=>x==='high'?'<span class="tag low">高置信</span>':x==='medium'?'<span class="tag medium">需核对</span>':'<span class="tag">未识别</span>';
+    $('parse-result').innerHTML=`<div style="background:var(--panel2);border-radius:8px;padding:10px 12px">
+      价格：<b>${r.price!==null?'¥'+r.price:'—'}</b> ${conf(r.price_confidence)}　库存：<b>${r.stock!==null?r.stock:'—'}</b> ${conf(r.stock_confidence)}
+      <div style="margin-top:6px;color:var(--warn)">${r.notes.map(n=>'· '+n).join('<br>')}</div></div>`;
+    toast('已填入，请核对后再录入');
   };
   $('btn-snap').onclick=async()=>{
     const pid=$('s-prod').value;if(!pid)return toast('请先添加 SKU');

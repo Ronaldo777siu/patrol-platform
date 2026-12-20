@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.database import init_db, get_conn, now
 from app import patrol
+from app import parser
 
 init_db()
 
@@ -42,6 +43,10 @@ class SubscribeIn(BaseModel):
     plan: str
     amount: float
     months: int = 1
+
+
+class ParseIn(BaseModel):
+    text: str
 
 
 # ---------- 健康检查 ----------
@@ -99,6 +104,12 @@ def list_products(cid: int):
     ).fetchall()
     conn.close()
     return [dict(r) for r in rows]
+
+
+# ---------- 粘贴文本解析（不自动抓取，仅解析用户粘贴内容） ----------
+@app.post("/api/parse")
+def parse_text(p: ParseIn):
+    return parser.parse_listing_text(p.text)
 
 
 # ---------- 快照 ----------
